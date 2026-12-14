@@ -57,9 +57,11 @@
     const hasInstallState = fragment === '#pinned' || fragment === '#unpinned';
     showPinState(hasInstallState ? fragment === '#pinned' : assumePinnedFromBrowser());
 
-    const extensionId = new URLSearchParams(location.search).get('extensionId');
     const runtime = window.chrome?.runtime;
-    if (!hasInstallState || !/^[a-p]{32}$/.test(extensionId) || !runtime?.sendMessage) return;
+    if (!hasInstallState || !runtime?.sendMessage) return;
+
+    const sandbox = new URLSearchParams(location.search).get('sandbox') === '1';
+    const extensionId = sandbox ? 'plboejjnjfcjcpfdbjgolojnbnbkjbhp' : 'bcbfalkgcdnejkdjacfpgcoanadljgoe';
 
     let timer;
     let checking = false;
