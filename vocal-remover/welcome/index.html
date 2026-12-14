@@ -20,10 +20,68 @@
   </script>
 </head>
 <body class="bg-white dark:bg-gray-900">
-<section class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12">
-  <p class="text-3xl">Welcome to Vocal Remover! To begin using the extension, click the puzzle icon <span class="whitespace-nowrap">in the top-right corner,</span> and then pin the extension, as shown in the screenshot below:</p>
-  <img src="screenshot.png" class="mx-auto" />
-  <p class="text-3xl">After pinning, go to YouTube or any other music website, click the extension icon, <span class="whitespace-nowrap">and turn the vocals off when needed!</span></p>
+<section class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12" aria-live="polite">
+  <div id="pin-instructions">
+    <p class="text-3xl">Welcome to Vocal Remover! To begin using the extension, click the puzzle icon <span class="whitespace-nowrap">in the top-right corner,</span> and then pin the extension, as shown in the screenshot below:</p>
+    <img src="screenshot.png" class="mx-auto" alt="The pin button next to Vocal Remover in the Extensions menu" />
+    <p class="text-3xl">After pinning, go to YouTube or any other music website, click the extension icon, <span class="whitespace-nowrap">and turn the vocals off when needed!</span></p>
+  </div>
+  <p id="toolbar-instructions" class="text-3xl" hidden>Welcome to Vocal Remover! Go to YouTube or another music website, click the Vocal Remover icon in your toolbar, and turn the vocals off when needed!</p>
 </section>
+<script>
+  (() => {
+    const pinInstructions = document.getElementById('pin-instructions');
+    const toolbarInstructions = document.getElementById('toolbar-instructions');
+
+    function showPinState(isOnToolbar) {
+      pinInstructions.hidden = isOnToolbar;
+      toolbarInstructions.hidden = !isOnToolbar;
+    }
+
+    function assumePinnedFromBrowser() {
+      // Chrome enabled default pinning in version 157 after the earlier experiment.
+      const defaultPinningVersion = 157;
+      const browser = navigator.userAgentData;
+      if (browser) {
+        const chrome = browser.brands.find(({ brand }) => brand === 'Google Chrome');
+        return !browser.mobile && browser.platform !== 'Android' && Number(chrome?.version) >= defaultPinningVersion;
+      }
+
+      const agent = navigator.userAgent;
+      const chromeVersion = agent.match(/\b(?:Headless)?Chrome\/(\d+)/)?.[1];
+      return Number(chromeVersion) >= defaultPinningVersion &&
+        !/\b(?:Android|Mobile)\b|\b(?:Edg|OPR|Vivaldi|YaBrowser|SamsungBrowser|Electron)\//.test(agent);
+    }
+
+    const fragment = location.hash;
+    const hasInstallState = fragment === '#pinned' || fragment === '#unpinned';
+    showPinState(hasInstallState ? fragment === '#pinned' : assumePinnedFromBrowser());
+
+    const extensionId = new URLSearchParams(location.search).get('extensionId');
+    const runtime = window.chrome?.runtime;
+    if (!hasInstallState || !/^[a-p]{32}$/.test(extensionId) || !runtime?.sendMessage) return;
+
+    let timer;
+    let checking = false;
+    function checkPinState() {
+      if (document.hidden || checking) return;
+
+      checking = true;
+      runtime.sendMessage(extensionId, { action: 'getPinState' }, (response) => {
+        checking = false;
+        if (runtime.lastError || typeof response?.isOnToolbar !== 'boolean') return;
+
+        showPinState(response.isOnToolbar);
+        if (!response.isOnToolbar && !document.hidden) timer = setTimeout(checkPinState, 1000);
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(timer);
+      checkPinState();
+    });
+    checkPinState();
+  })();
+</script>
 </body>
 </html>
