@@ -1,6 +1,8 @@
 <html>
 <head>
   <title>Vocal Remover: Welcome!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="canonical" href="https://removevocalsfromasong.com/vocal-remover-extension/welcome/" />
   <link rel="icon" sizes="32x32" type="image/png" href="../icons/32.png" />
   <link rel="icon" sizes="16x16" type="image/png" href="../icons/16.png" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
@@ -16,12 +18,15 @@
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
     fbq('init', '2368721863507160');
     fbq('track', 'PageView');
-    fbq('track', 'CompleteRegistration');
   </script>
 </head>
 <body class="bg-white dark:bg-gray-900">
 <section class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12" aria-live="polite">
-  <div id="pin-instructions">
+  <div id="install-instructions">
+    <h1 class="mb-6 text-3xl text-gray-900 dark:text-white">Install Vocal Remover to remove vocals from songs as they play.</h1>
+    <a href="https://chromewebstore.google.com/detail/vocal-remover/bcbfalkgcdnejkdjacfpgcoanadljgoe?utm_source=vocal-remover-welcome" class="inline-block rounded-lg bg-blue-700 px-5 py-3 font-medium text-white hover:bg-blue-800 focus:ring-4 focus:ring-blue-300">Install from the Chrome Web Store</a>
+  </div>
+  <div id="pin-instructions" hidden>
     <p class="text-3xl">Welcome to Vocal Remover! To begin using the extension, click the puzzle icon <span class="whitespace-nowrap">in the top-right corner,</span> and then pin the extension, as shown in the screenshot below:</p>
     <img src="screenshot.png" class="mx-auto" alt="The pin button next to Vocal Remover in the Extensions menu" />
     <p class="text-3xl">After pinning, go to YouTube or any other music website, click the extension icon, <span class="whitespace-nowrap">and turn the vocals off when needed!</span></p>
@@ -30,6 +35,11 @@
 </section>
 <script>
   (() => {
+    if (!window.__extensionsEEVocalRemoverMediaCapturerInjected) return;
+
+    document.getElementById('install-instructions').hidden = true;
+    fbq('track', 'CompleteRegistration');
+
     const pinInstructions = document.getElementById('pin-instructions');
     const toolbarInstructions = document.getElementById('toolbar-instructions');
 
@@ -52,11 +62,11 @@
     }
 
     const fragment = location.hash;
-    const hasInstallState = fragment === '#pinned' || fragment === '#unpinned';
-    showPinState(hasInstallState ? fragment === '#pinned' : assumePinnedFromBrowser());
+    const hasPinState = fragment === '#pinned' || fragment === '#unpinned';
+    showPinState(hasPinState ? fragment === '#pinned' : assumePinnedFromBrowser());
 
     const runtime = window.chrome?.runtime;
-    if (!hasInstallState || !runtime?.sendMessage) return;
+    if (!runtime?.sendMessage) return;
 
     const sandbox = new URLSearchParams(location.search).get('sandbox') === '1';
     const extensionId = sandbox ? 'plboejjnjfcjcpfdbjgolojnbnbkjbhp' : 'bcbfalkgcdnejkdjacfpgcoanadljgoe';
