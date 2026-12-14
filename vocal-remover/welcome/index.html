@@ -39,18 +39,16 @@
     }
 
     function assumePinnedFromBrowser() {
-      // Chrome enabled default pinning in version 157 after the earlier experiment.
-      const defaultPinningVersion = 157;
+      // Chromium enabled default pinning in M157. Browsers and profiles can override it.
+      const defaultPinningMilestone = 157;
       const browser = navigator.userAgentData;
-      if (browser) {
-        const chrome = browser.brands.find(({ brand }) => brand === 'Google Chrome');
-        return !browser.mobile && browser.platform !== 'Android' && Number(chrome?.version) >= defaultPinningVersion;
-      }
-
       const agent = navigator.userAgent;
-      const chromeVersion = agent.match(/\b(?:Headless)?Chrome\/(\d+)/)?.[1];
-      return Number(chromeVersion) >= defaultPinningVersion &&
-        !/\b(?:Android|Mobile)\b|\b(?:Edg|OPR|Vivaldi|YaBrowser|SamsungBrowser|Electron)\//.test(agent);
+      if (browser?.mobile || browser?.platform === 'Android' || /\b(?:Android|Mobile)\b/.test(agent)) return false;
+
+      const chromium = browser?.brands.find(({ brand }) => brand === 'Chromium') ??
+        browser?.brands.find(({ brand }) => brand === 'Google Chrome');
+      const version = chromium?.version ?? agent.match(/\b(?:HeadlessChrome|Chrome|Chromium)\/(\d+)/)?.[1];
+      return Number(version) >= defaultPinningMilestone;
     }
 
     const fragment = location.hash;
