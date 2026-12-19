@@ -1,6 +1,7 @@
 <html>
 <head>
   <title>Pitch Changer: Welcome!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" sizes="32x32" type="image/png" href="../icons/32.png" />
   <link rel="icon" sizes="16x16" type="image/png" href="../icons/16.png" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet" />
@@ -23,10 +24,68 @@
   </script>
 </head>
 <body class="bg-white dark:bg-gray-900">
-<section class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12">
-  <p class="text-3xl">Welcome to Pitch Changer! To begin using the extension, click the puzzle icon <span class="whitespace-nowrap">in the top-right corner,</span> and then pin the extension, as shown in the screenshot below:</p>
-  <img src="screenshot.png" class="mx-auto" />
-  <p class="text-3xl">After pinning, go to YouTube or any other music website, click the extension icon, <span class="whitespace-nowrap">and adjust the pitch as desired!</span></p>
+<section class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12" aria-live="polite">
+  <div id="install-instructions">
+    <h1 class="mb-6 text-3xl text-gray-900 dark:text-white">Install Pitch Changer to change the key of songs as they play.</h1>
+    <a href="https://chromewebstore.google.com/detail/pitch-changer/ledkjiplmbjfmnblpkpckbahgphoajfb?utm_source=pitch-changer-welcome" class="inline-block rounded-lg bg-blue-700 px-5 py-3 font-medium text-white hover:bg-blue-800 focus:ring-4 focus:ring-blue-300">Install from the Chrome Web Store</a>
+  </div>
+  <div id="pin-instructions" hidden>
+    <p class="text-3xl">Welcome to Pitch Changer! To begin using the extension, click the puzzle icon <span class="whitespace-nowrap">in the top-right corner,</span> and then pin the extension, as shown in the screenshot below:</p>
+    <img src="screenshot.png" class="mx-auto" alt="The pin button next to Pitch Changer in the Extensions menu" />
+    <p class="text-3xl">After pinning, go to YouTube or any other music website, click the extension icon, <span class="whitespace-nowrap">and adjust the pitch as desired!</span></p>
+  </div>
+  <p id="toolbar-instructions" class="text-3xl" hidden>Welcome to Pitch Changer! Go to YouTube or another music website, click the Pitch Changer icon in your toolbar, and adjust the pitch as desired!</p>
 </section>
+<script>
+  (() => {
+    if (!window.__extensionsEEPitchChangerMediaCapturerInjected) return;
+
+    document.getElementById('install-instructions').hidden = true;
+
+    const pinInstructions = document.getElementById('pin-instructions');
+    const toolbarInstructions = document.getElementById('toolbar-instructions');
+
+    function showPinState(isOnToolbar) {
+      pinInstructions.hidden = isOnToolbar;
+      toolbarInstructions.hidden = !isOnToolbar;
+    }
+
+    showPinState(false);
+
+    const runtime = window.chrome?.runtime;
+    if (!runtime?.sendMessage) return;
+
+    const extensionIds = [
+      'ledkjiplmbjfmnblpkpckbahgphoajfb',
+      'ogpphkbgpenocloijehingefhmocoacp',
+    ];
+
+    let timer;
+    let checking = false;
+    async function checkPinState() {
+      if (document.hidden || checking) return;
+
+      checking = true;
+      const responses = await Promise.allSettled(extensionIds.map(async (extensionId) =>
+        runtime.sendMessage(extensionId, { action: 'getPinState' })
+      ));
+      checking = false;
+
+      const pinStates = responses
+        .filter(({ status }) => status === 'fulfilled')
+        .map(({ value }) => value?.isOnToolbar)
+        .filter((isOnToolbar) => typeof isOnToolbar === 'boolean');
+
+      showPinState(pinStates.length > 0 && pinStates.every(Boolean));
+      if (pinStates.length > 0 && !document.hidden) timer = setTimeout(checkPinState, 1000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(timer);
+      checkPinState();
+    });
+    checkPinState();
+  })();
+</script>
 </body>
 </html>
