@@ -50,7 +50,21 @@
       toolbarInstructions.hidden = !isOnToolbar;
     }
 
-    showPinState(false);
+    function assumePinnedFromBrowser() {
+      // Use Chromium's default pinning milestone when the extension cannot report its state.
+      const defaultPinningMilestone = 157;
+      const browser = navigator.userAgentData;
+      const agent = navigator.userAgent;
+      if (browser?.mobile || browser?.platform === 'Android' || /\b(?:Android|Mobile)\b/.test(agent)) return false;
+
+      const chromium = browser?.brands?.find(({ brand }) => brand === 'Chromium') ??
+        browser?.brands?.find(({ brand }) => brand === 'Google Chrome');
+      const version = chromium?.version ?? agent.match(/\b(?:HeadlessChrome|Chrome|Chromium)\/(\d+)/)?.[1];
+      return Number(version) >= defaultPinningMilestone;
+    }
+
+    const defaultPinState = assumePinnedFromBrowser();
+    showPinState(defaultPinState);
 
     const runtime = window.chrome?.runtime;
     if (!runtime?.sendMessage) return;
@@ -76,7 +90,7 @@
         .map(({ value }) => value?.isOnToolbar)
         .filter((isOnToolbar) => typeof isOnToolbar === 'boolean');
 
-      showPinState(pinStates.length > 0 && pinStates.every(Boolean));
+      showPinState(pinStates.length > 0 ? pinStates.every(Boolean) : defaultPinState);
       if (pinStates.length > 0 && !document.hidden) timer = setTimeout(checkPinState, 1000);
     }
 
